@@ -1,21 +1,32 @@
 import "dotenv/config";
-import app from "./app.js";
-import { prisma } from "./lib/prisma.js";
+import app, { setupSwagger } from "./app";
+import { prisma } from "./lib/prisma";
 
-const PORT = Number(process.env.PORT) || 5000;
+const PORT = process.env.PORT || 5000;
 
-async function startServer() {
+const startServer = async () => {
   try {
+    // Connect to PostgreSQL
     await prisma.$connect();
+    console.log("Database connected successfully");
 
+    // Initialize Swagger
+    await setupSwagger();
+
+    // Start Express server
     app.listen(PORT, () => {
-      console.log(`Server running at http://localhost:${PORT}`);
+      console.log(`Server running on port ${PORT}`);
+      console.log(`Swagger: http://localhost:${PORT}/api-docs/`);
     });
+
   } catch (error) {
-    console.error("Failed to start the server:", error);
+    console.error("Server startup failed:", error);
+
+    // Disconnect Prisma if startup fails
     await prisma.$disconnect();
+
     process.exit(1);
   }
-}
+};
 
 startServer();

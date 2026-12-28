@@ -1,17 +1,18 @@
+
 import express from "express";
 import cors from "cors";
 import type { Request, Response } from "express";
+import cookieParser from "cookie-parser";
+import swaggerUI from "swagger-ui-express";
+import SwaggerParser from "@apidevtools/swagger-parser";
+import path from "path";
+
 import authRoutes from "./modules/auth/auth.routes";
 import { errorHandler } from "./middlewares/error.middleware";
-import cookieParser from "cookie-parser";
-import path from 'path';
-import YAML from 'yamljs';
-import swaggerUI from 'swagger-ui-express';
-
-// Load Swagger documentation
-const swaggerDoc = YAML.load(path.join(__dirname, './docs/swagger.yaml'));
 
 const app = express();
+
+// Middlewares
 app.use(
   cors({
     origin: "*",
@@ -21,14 +22,34 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
-app.use('/api-docs', swaggerUI.serve, swaggerUI.setup(swaggerDoc));
+
+// API Routes
 app.use("/auth", authRoutes);
 
+// Health Check
 app.get("/health", (_req: Request, res: Response) => {
   res.status(200).json({
     success: true,
-    message: "ResQNet API is running"
+    message: "ResQNet API is running",
   });
 });
+
+// Swagger Documentation
+export const setupSwagger = async () => {
+  const swaggerPath = path.join(__dirname, "./docs/swagger.yaml");
+
+  const swaggerDoc = await SwaggerParser.bundle(swaggerPath);
+
+  app.use(
+    "/api-docs",
+    swaggerUI.serve,
+    swaggerUI.setup(swaggerDoc)
+  );
+
+  console.log("Swagger documentation initialized successfully");
+};
+
+// Error Handler (keep last)
 app.use(errorHandler);
+
 export default app;
