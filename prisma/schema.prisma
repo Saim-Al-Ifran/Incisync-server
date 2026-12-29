@@ -18,6 +18,7 @@ model User {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   refreshTokens RefreshToken[]
+  events        Event[]
 }
 
 model RefreshToken {
@@ -36,4 +37,49 @@ model RefreshToken {
 enum UserRole {
   CITIZEN
   ADMIN
+}
+
+model Event {
+  id           String        @id @default(cuid())
+  type         EventType
+  latitude     Float
+  longitude    Float
+  locationName String?       @map("location_name")
+  description  String
+  imgUrl       String?       @map("img_url")
+  severity     EventSeverity @default(MEDIUM)
+  status       EventStatus   @default(ACTIVE)
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime @map("expires_at")
+
+  @@index([userId])
+  @@index([type, status])
+  @@index([createdAt])
+  @@map("events")
+}
+
+enum EventType {
+  FLOOD
+  FIRE
+  EARTHQUAKE
+  CYCLONE
+  LANDSLIDE
+  OTHER
+}
+
+enum EventSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum EventStatus {
+  ACTIVE
+  RESOLVED
+  EXPIRED
 }
