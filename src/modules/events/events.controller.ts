@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { createEventService, getAllEventsService, getMyEventsService } from "./events.service";
+import { createEventService, getAllEventsService, getMyEventsService, updateEventService } from "./events.service";
 
 const createEventSchema = z.object({
   type: z.enum([
@@ -176,6 +176,68 @@ export const getEventById = async (
       success: true,
       message: "Event retrieved successfully",
       data: event,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateEventSchema = z.object({
+  severity: z.enum([
+    "LOW",
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL",
+  ]).optional(),
+
+  status: z.enum([
+    "ACTIVE",
+    "RESOLVED",
+    "EXPIRED",
+  ]).optional(),
+}).refine(
+  (data) => data.severity !== undefined || data.status !== undefined,
+  {
+    message: "At least one field (severity or status) must be provided",
+  }
+);
+
+export const updateEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { eventId } = req.params;
+
+    if (!eventId || Array.isArray(eventId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Event ID is required",
+      });
+    }
+
+    // Validate request body
+    const validatedData = updateEventSchema.parse(req.body);
+
+    // Update event
+    const updatedEvent = await updateEventService(
+      eventId,
+      validatedData
+    );
+
+    if (!updatedEvent) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Event updated successfully",
+      data: updatedEvent,
     });
 
   } catch (error) {

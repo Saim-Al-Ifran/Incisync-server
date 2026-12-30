@@ -15,6 +15,10 @@ interface GetEventsQuery {
   page: number;
   limit: number;
 }
+interface UpdateEventInput {
+  severity?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  status?: "ACTIVE" | "EXPIRED" | "RESOLVED";
+}
 const EVENT_TTL_MINUTES = Number(
   process.env.EVENT_TTL_MINUTES ?? 2
 );
@@ -190,4 +194,30 @@ export const getEventByIdService = async (eventId: string) => {
   });
 
   return event;
+};
+ 
+export const updateEventService = async (
+  eventId: string,
+  data: UpdateEventInput
+) => {
+  // Check whether event exists
+  const existingEvent = await prisma.event.findUnique({
+    where: {
+      id: eventId,
+    },
+  });
+
+  if (!existingEvent) {
+    return null;
+  }
+
+  // Update event
+  const updatedEvent = await prisma.event.update({
+    where: {
+      id: eventId,
+    },
+    data,
+  });
+
+  return updatedEvent;
 };
