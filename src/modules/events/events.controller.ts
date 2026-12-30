@@ -1,0 +1,70 @@
+import type { Request, Response, NextFunction } from "express";
+import { z } from "zod";
+import { createEventService } from "./events.service";
+
+const createEventSchema = z.object({
+  type: z.enum([
+    "FLOOD",
+    "FIRE",
+    "EARTHQUAKE",
+    "CYCLONE",
+    "LANDSLIDE",
+    "ACCIDENT",
+    "STORM",
+    "HEATWAVE",
+    "OTHER",
+  ]),
+
+  latitude: z.coerce.number().min(-90).max(90),
+
+  longitude: z.coerce.number().min(-180).max(180),
+
+  description: z.string().trim().min(1),
+
+  severity: z.enum([
+    "LOW",
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL",
+  ]).optional(),
+});
+
+export const createEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    // Validate request body
+    const validatedData = createEventSchema.parse(req.body);
+
+    // Get authenticated user
+    const userId = (req as Request & { userId?: string }).userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    // Optional uploaded image
+    const file = req.file;
+
+    // Call service
+    const event = await createEventService(
+      validatedData,
+      userId,
+      file
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Event created successfully",
+      data: event,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};

@@ -15,6 +15,7 @@ export const authenticate = (
     let token = req.cookies.accessToken || (authHeader && authHeader.split(' ')[1]);
     if (!token) {
       return res.status(401).json({
+        token:token,
         success: false,
         message: "Authentication required",
       });

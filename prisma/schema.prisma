@@ -68,6 +68,9 @@ enum EventType {
   EARTHQUAKE
   CYCLONE
   LANDSLIDE
+  ACCIDENT
+  STORM
+  HEATWAVE
   OTHER
 }
 
