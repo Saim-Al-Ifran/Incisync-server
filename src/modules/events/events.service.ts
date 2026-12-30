@@ -113,3 +113,16 @@ export const createEventService = async (
     throw error;
   }
 };
+
+export const getMyEventsService = async (userId: string) => {
+  const events = await prisma.event.findMany({
+    where: {
+      userId,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return events;
+};

@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { createEventService } from "./events.service";
+import { createEventService, getMyEventsService } from "./events.service";
 
 const createEventSchema = z.object({
   type: z.enum([
@@ -62,6 +62,36 @@ export const createEvent = async (
       success: true,
       message: "Event created successfully",
       data: event,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyEvents = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+      // Get authenticated user
+    const userId = (req as Request & { userId?: string }).userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    const events = await getMyEventsService(userId);
+
+    return res.status(200).json({
+      success: true,
+      message: "User events retrieved successfully",
+      count: events.length,
+      data: events,
     });
 
   } catch (error) {
