@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { createEventService, getMyEventsService } from "./events.service";
+import { createEventService, getAllEventsService, getMyEventsService } from "./events.service";
 
 const createEventSchema = z.object({
   type: z.enum([
@@ -92,6 +92,53 @@ export const getMyEvents = async (
       message: "User events retrieved successfully",
       count: events.length,
       data: events,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getEventsSchema = z.object({
+  type: z.enum([
+    "FLOOD",
+    "FIRE",
+    "EARTHQUAKE",
+    "CYCLONE",
+    "LANDSLIDE",
+    "ACCIDENT",
+    "STORM",
+    "HEATWAVE",
+    "OTHER",
+  ]).optional(),
+
+  severity: z.enum([
+    "LOW",
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL",
+  ]).optional(),
+
+  page: z.coerce.number().int().positive().default(1),
+
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+export const getAllEvents = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const filters = getEventsSchema.parse(req.query);
+
+    const result = await getAllEventsService(filters);
+
+    return res.status(200).json({
+      success: true,
+      message: "Active events retrieved successfully",
+      data: result.events,
+      pagination: result.pagination,
     });
 
   } catch (error) {

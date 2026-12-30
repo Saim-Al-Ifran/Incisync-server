@@ -9,7 +9,12 @@ interface CreateEventInput {
   description: string;
   severity?: string;
 }
-
+interface GetEventsQuery {
+  type?: string;
+  severity?: string;
+  page: number;
+  limit: number;
+}
 const EVENT_TTL_MINUTES = Number(
   process.env.EVENT_TTL_MINUTES ?? 2
 );
@@ -125,4 +130,49 @@ export const getMyEventsService = async (userId: string) => {
   });
 
   return events;
+};
+
+export const getAllEventsService = async (
+  filters: GetEventsQuery
+) => {
+  const { type, severity, page, limit } = filters;
+
+  const skip = (page - 1) * limit;
+
+  const where: Prisma.EventWhereInput = {
+    status: "ACTIVE",
+
+    ...(type && {
+      type: type as Prisma.EventCreateInput["type"],
+    }),
+
+    ...(severity && {
+      severity: severity as Prisma.EventCreateInput["severity"],
+    }),
+  };
+
+  const [events, total] = await prisma.$transaction([
+    prisma.event.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: {
+        createdAt: "desc",
+      },
+    }),
+
+    prisma.event.count({
+      where,
+    }),
+  ]);
+
+  return {
+    events,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
 };
