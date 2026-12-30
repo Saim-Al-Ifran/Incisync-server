@@ -231,3 +231,20 @@ export const deleteEventService = async (eventId: string) => {
 
   return result.count > 0;
 };
+
+export const cleanupExpiredEventsService = async () => {
+  const now = new Date();
+
+  const result = await prisma.event.deleteMany({
+    where: {
+      expiresAt: {
+        lte: now,
+      },
+    },
+  });
+
+  return {
+    deletedCount: result.count,
+    cleanedAt: now,
+  };
+};

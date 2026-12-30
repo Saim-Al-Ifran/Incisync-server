@@ -4,7 +4,8 @@ import { createEventService,
          getAllEventsService,
          getMyEventsService,
          updateEventService,
-         deleteEventService
+         deleteEventService,
+         cleanupExpiredEventsService
 } from "./events.service";
 
 const createEventSchema = z.object({
@@ -279,6 +280,25 @@ export const deleteEvent = async (
     return res.status(200).json({
       success: true,
       message: "Event deleted successfully",
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const cleanupExpiredEvents = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const result = await cleanupExpiredEventsService();
+
+    return res.status(200).json({
+      success: true,
+      message: "Expired events cleaned up successfully",
+      data: result,
     });
 
   } catch (error) {
