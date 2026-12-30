@@ -176,3 +176,18 @@ export const getAllEventsService = async (
     },
   };
 };
+
+export const getEventByIdService = async (eventId: string) => {
+  console.log(eventId)
+  const event = await prisma.event.findFirst({
+    where: {
+      id: eventId,
+      // status: "ACTIVE",
+      // expiresAt: {
+      //   gt: new Date(),
+      // },
+    },
+  });
+
+  return event;
+};

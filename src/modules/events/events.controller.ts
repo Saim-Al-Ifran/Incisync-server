@@ -145,3 +145,40 @@ export const getAllEvents = async (
     next(error);
   }
 };
+
+import { getEventByIdService } from "./events.service";
+
+export const getEventById = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { eventId } = req.params;
+
+    if (!eventId || Array.isArray(eventId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Event ID is required",
+      });
+    }
+
+    const event = await getEventByIdService(eventId);
+
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found or no longer active",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Event retrieved successfully",
+      data: event,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
