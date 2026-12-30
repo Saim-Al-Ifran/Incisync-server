@@ -221,3 +221,13 @@ export const updateEventService = async (
 
   return updatedEvent;
 };
+
+export const deleteEventService = async (eventId: string) => {
+  const result = await prisma.event.deleteMany({
+    where: {
+      id: eventId,
+    },
+  });
+
+  return result.count > 0;
+};

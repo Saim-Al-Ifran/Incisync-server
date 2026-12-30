@@ -1,6 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { createEventService, getAllEventsService, getMyEventsService, updateEventService } from "./events.service";
+import { createEventService, 
+         getAllEventsService,
+         getMyEventsService,
+         updateEventService,
+         deleteEventService
+} from "./events.service";
 
 const createEventSchema = z.object({
   type: z.enum([
@@ -238,6 +243,42 @@ export const updateEvent = async (
       success: true,
       message: "Event updated successfully",
       data: updatedEvent,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+ 
+
+export const deleteEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { eventId } = req.params;
+
+    if (!eventId || Array.isArray(eventId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Event ID is required",
+      });
+    }
+
+    const isDeleted = await deleteEventService(eventId);
+
+    if (!isDeleted) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Event deleted successfully",
     });
 
   } catch (error) {
