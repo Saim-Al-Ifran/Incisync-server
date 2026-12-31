@@ -2,6 +2,18 @@ import cloudinary from "../../config/cloudinary";
 import {prisma} from "../../lib/prisma";
 import { uploadFileToCloudinary } from "../../utils/fileUpload";
  
+interface UpdateHospitalInput {
+  name?: string;
+  address?: string;
+  email?: string;
+  latitude?: number;
+  longitude?: number;
+  isActive?: boolean;
+  phoneNumbers?: {
+    phoneNumber: string;
+    label?: string;
+  }[];
+}
 
 interface UploadedFile {
   fieldname: string;
@@ -60,6 +72,78 @@ export const createHospitalService = async (
     return hospital;
   } catch (error) {
     // Remove uploaded image if database operation fails
+    if (uploadedImage?.public_id) {
+      await cloudinary.uploader.destroy(uploadedImage.public_id);
+    }
+
+    throw error;
+  }
+};
+
+export const updateHospitalService = async (
+  id: string,
+  data: UpdateHospitalInput,
+  image?: UploadedFile
+) => {
+  // Check whether hospital exists
+  const existingHospital = await prisma.hospital.findUnique({
+    where: { id },
+  });
+
+  if (!existingHospital) {
+    const error = new Error("Hospital not found");
+    (error as any).statusCode = 404;
+    throw error;
+  }
+
+  let uploadedImage;
+
+  try {
+    // Upload new image if provided
+    if (image) {
+      uploadedImage = await uploadFileToCloudinary(image);
+    }
+
+    const hospital = await prisma.hospital.update({
+      where: { id },
+
+      data: {
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.address !== undefined && { address: data.address }),
+        ...(data.email !== undefined && { email: data.email }),
+        ...(data.latitude !== undefined && {
+          latitude: data.latitude,
+        }),
+        ...(data.longitude !== undefined && {
+          longitude: data.longitude,
+        }),
+        ...(data.isActive !== undefined && {
+          isActive: data.isActive,
+        }),
+
+        ...(uploadedImage && {
+          imageUrl: uploadedImage.secure_url,
+        }),
+
+        ...(data.phoneNumbers !== undefined && {
+          phoneNumbers: {
+            deleteMany: {},
+            create: data.phoneNumbers.map((phone) => ({
+              phoneNumber: phone.phoneNumber,
+              label: phone.label,
+            })),
+          },
+        }),
+      },
+
+      include: {
+        phoneNumbers: true,
+      },
+    });
+
+    // Remove newly uploaded image if the database update fails
+    return hospital;
+  } catch (error) {
     if (uploadedImage?.public_id) {
       await cloudinary.uploader.destroy(uploadedImage.public_id);
     }

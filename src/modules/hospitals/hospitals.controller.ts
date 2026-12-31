@@ -1,6 +1,6 @@
 
 import { Request, Response, NextFunction } from "express";
-import { createHospitalService } from "./hospitals.service";
+import { createHospitalService, updateHospitalService } from "./hospitals.service";
 
 export const createHospital = async (
   req: Request,
@@ -39,6 +39,91 @@ export const createHospital = async (
     res.status(201).json({
       success: true,
       message: "Hospital created successfully",
+      data: hospital,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+export const updateHospital = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const id = Array.isArray(req.params.id)
+      ? req.params.id[0]
+      : req.params.id;
+
+    const {
+      name,
+      address,
+      email,
+      latitude,
+      longitude,
+      isActive,
+      phoneNumbers,
+    } = req.body;
+
+    let parsedPhoneNumbers;
+
+    if (phoneNumbers !== undefined) {
+      try {
+        parsedPhoneNumbers = JSON.parse(phoneNumbers);
+
+        if (!Array.isArray(parsedPhoneNumbers)) {
+          return res.status(400).json({
+            success: false,
+            message: "phoneNumbers must be an array",
+          });
+        }
+
+        const invalidPhone = parsedPhoneNumbers.some(
+          (phone) =>
+            !phone ||
+            typeof phone.phoneNumber !== "string" ||
+            !phone.phoneNumber.trim()
+        );
+
+        if (invalidPhone) {
+          return res.status(400).json({
+            success: false,
+            message: "Each phone number must contain a valid phoneNumber",
+          });
+        }
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid phoneNumbers JSON",
+        });
+      }
+    }
+
+    const hospital = await updateHospitalService(
+      id,
+      {
+        ...(name !== undefined && { name }),
+        ...(address !== undefined && { address }),
+        ...(email !== undefined && { email }),
+        ...(latitude !== undefined && {
+          latitude: Number(latitude),
+        }),
+        ...(longitude !== undefined && {
+          longitude: Number(longitude),
+        }),
+        ...(isActive !== undefined && {
+          isActive: isActive === "true" || isActive === true,
+        }),
+        ...(parsedPhoneNumbers !== undefined && {
+          phoneNumbers: parsedPhoneNumbers,
+        }),
+      },
+      req.file as any
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Hospital updated successfully",
       data: hospital,
     });
   } catch (error) {
