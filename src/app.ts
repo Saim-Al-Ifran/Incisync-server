@@ -8,7 +8,8 @@ import SwaggerParser from "@apidevtools/swagger-parser";
 import path from "path";
 
 import authRoutes from "./modules/auth/auth.routes";
-import eventRoutes from "./modules/events/events.routes"
+import eventRoutes from "./modules/events/events.routes";
+import hospitalRoutes from "./modules/hospitals/hospitals.route";
 import { errorHandler } from "./middlewares/error.middleware";
 
 const app = express();
@@ -27,6 +28,7 @@ app.use(cookieParser());
 // API Routes
 app.use("/auth", authRoutes);
 app.use("/events", eventRoutes);
+app.use("/", hospitalRoutes);
 
 // Health Check
 app.get("/health", (_req: Request, res: Response) => {

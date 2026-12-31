@@ -86,3 +86,36 @@ enum EventStatus {
   RESOLVED
   EXPIRED
 }
+
+model Hospital {
+  id        String  @id @default(cuid())
+  name      String
+  address   String
+  email     String? @unique
+  imageUrl  String? @map("image_url")
+  latitude  Float
+  longitude Float
+  isActive  Boolean @default(true) @map("is_active")
+
+  phoneNumbers HospitalPhone[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([latitude, longitude])
+  @@map("hospitals")
+}
+
+model HospitalPhone {
+  id          String  @id @default(cuid())
+  phoneNumber String  @map("phone_number")
+  label       String? // Emergency, Reception, Ambulance, etc.
+  hospitalId  String  @map("hospital_id")
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([hospitalId])
+  @@map("hospital_phones")
+}
