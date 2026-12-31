@@ -213,3 +213,23 @@ export const deleteHospitalService = async (id: string) => {
   return deletedHospital;
 };
 
+export const getHospitalByIdService = async (id: string) => {
+  const hospital = await prisma.hospital.findFirst({
+    where: {
+      id,
+      isActive: true,
+    },
+    include: {
+      phoneNumbers: true,
+    },
+  });
+
+  if (!hospital) {
+    const error = new Error("Hospital not found");
+    (error as any).statusCode = 404;
+    throw error;
+  }
+
+  return hospital;
+};
+
