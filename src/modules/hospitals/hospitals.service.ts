@@ -151,3 +151,44 @@ export const updateHospitalService = async (
     throw error;
   }
 };
+
+export const getAllHospitalsService = async (
+  page: number,
+  limit: number
+) => {
+  const skip = (page - 1) * limit;
+
+  const [hospitals, totalHospitals] = await Promise.all([
+    prisma.hospital.findMany({
+      where: {
+        isActive: true,
+      },
+      include: {
+        phoneNumbers: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip,
+      take: limit,
+    }),
+
+    prisma.hospital.count({
+      where: {
+        isActive: true,
+      },
+    }),
+  ]);
+
+  return {
+    hospitals,
+    pagination: {
+      currentPage: page,
+      limit,
+      totalHospitals,
+      totalPages: Math.ceil(totalHospitals / limit),
+      hasNextPage: page * limit < totalHospitals,
+      hasPreviousPage: page > 1,
+    },
+  };
+};

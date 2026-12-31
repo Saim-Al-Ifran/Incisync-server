@@ -1,6 +1,6 @@
 
 import { Request, Response, NextFunction } from "express";
-import { createHospitalService, updateHospitalService } from "./hospitals.service";
+import { createHospitalService, getAllHospitalsService, updateHospitalService } from "./hospitals.service";
 
 export const createHospital = async (
   req: Request,
@@ -125,6 +125,31 @@ export const updateHospital = async (
       success: true,
       message: "Hospital updated successfully",
       data: hospital,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+export const getAllHospitals = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1);
+
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(req.query.limit) || 10)
+    );
+
+    const result = await getAllHospitalsService(page, limit);
+
+    return res.status(200).json({
+      success: true,
+      message: "Hospitals retrieved successfully",
+      data: result.hospitals,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);
