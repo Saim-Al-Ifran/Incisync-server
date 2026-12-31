@@ -1,6 +1,6 @@
 
 import { Request, Response, NextFunction } from "express";
-import { createHospitalService, getAllHospitalsService, updateHospitalService } from "./hospitals.service";
+import { createHospitalService, deleteHospitalService, getAllHospitalsService, updateHospitalService } from "./hospitals.service";
 
 export const createHospital = async (
   req: Request,
@@ -150,6 +150,28 @@ export const getAllHospitals = async (
       message: "Hospitals retrieved successfully",
       data: result.hospitals,
       pagination: result.pagination,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteHospital = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const id = Array.isArray(req.params.id)
+      ? req.params.id[0]
+      : req.params.id;
+
+    const deletedHospital = await deleteHospitalService(id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Hospital deleted successfully",
+      data: deletedHospital,
     });
   } catch (error) {
     next(error);

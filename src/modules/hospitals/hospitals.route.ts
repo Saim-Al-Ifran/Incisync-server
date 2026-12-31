@@ -1,6 +1,6 @@
 
 import { Router } from "express";
-import { createHospital, getAllHospitals, updateHospital } from "./hospitals.controller";
+import { createHospital, deleteHospital, getAllHospitals, updateHospital } from "./hospitals.controller";
 
 import { authenticate } from "../auth/auth.middleware";
 import { authorize } from "../../middlewares/authorize.middleware";
@@ -11,5 +11,5 @@ const router = Router();
 router.get("/hospitals",authenticate, getAllHospitals);
 router.post("/admin/hospitals",authenticate,authorize("ADMIN"),upload.single("image"),createHospital);
 router.patch("/admin/hospitals/:id", authenticate,authorize("ADMIN"),upload.single("image"),updateHospital);
-
+router.delete("/hospitals/:id", authenticate,authorize("ADMIN"),deleteHospital);
 export default router;

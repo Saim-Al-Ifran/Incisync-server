@@ -192,3 +192,24 @@ export const getAllHospitalsService = async (
     },
   };
 };
+
+export const deleteHospitalService = async (id: string) => {
+  // Check whether hospital exists
+  const existingHospital = await prisma.hospital.findUnique({
+    where: { id },
+  });
+
+  if (!existingHospital) {
+    const error = new Error("Hospital not found");
+    (error as any).statusCode = 404;
+    throw error;
+  }
+
+  // Delete hospital
+  const deletedHospital = await prisma.hospital.delete({
+    where: { id },
+  });
+
+  return deletedHospital;
+};
+
