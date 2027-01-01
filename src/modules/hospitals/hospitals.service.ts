@@ -233,3 +233,60 @@ export const getHospitalByIdService = async (id: string) => {
   return hospital;
 };
 
+const calculateDistance = (
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number => {
+  const earthRadius = 6371; // kilometers
+
+  const toRadians = (degree: number) => (degree * Math.PI) / 180;
+
+  const dLat = toRadians(lat2 - lat1);
+  const dLon = toRadians(lon2 - lon1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(lat1)) *
+      Math.cos(toRadians(lat2)) *
+      Math.sin(dLon / 2) ** 2;
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return earthRadius * c;
+};
+
+export const getNearbyHospitalsService = async (
+  latitude: number,
+  longitude: number,
+  radius: number
+) => {
+  const hospitals = await prisma.hospital.findMany({
+    where: {
+      isActive: true,
+    },
+    include: {
+      phoneNumbers: true,
+    },
+  });
+
+  const nearbyHospitals = hospitals
+    .map((hospital) => {
+      const distance = calculateDistance(
+        latitude,
+        longitude,
+        hospital.latitude,
+        hospital.longitude
+      );
+
+      return {
+        ...hospital,
+        distance: Number(distance.toFixed(2)),
+      };
+    })
+    .filter((hospital) => hospital.distance <= radius)
+    .sort((a, b) => a.distance - b.distance);
+
+  return nearbyHospitals;
+};

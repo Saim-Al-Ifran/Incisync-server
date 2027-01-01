@@ -1,6 +1,6 @@
 
 import { Request, Response, NextFunction } from "express";
-import { createHospitalService, deleteHospitalService, getAllHospitalsService, getHospitalByIdService, updateHospitalService } from "./hospitals.service";
+import { createHospitalService, deleteHospitalService, getAllHospitalsService, getHospitalByIdService, getNearbyHospitalsService, updateHospitalService } from "./hospitals.service";
 
 export const createHospital = async (
   req: Request,
@@ -193,6 +193,62 @@ export const getHospitalById = async (
       success: true,
       message: "Hospital details retrieved successfully",
       data: hospital,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+export const getNearbyHospitals = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const latitude = Number(req.query.latitude);
+    const longitude = Number(req.query.longitude);
+    const radius = req.query.radius === undefined
+      ? 10
+      : Number(req.query.radius);
+
+    if (
+      req.query.latitude === undefined ||
+      req.query.longitude === undefined ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid latitude and longitude are required",
+      });
+    }
+
+    if (!Number.isFinite(radius) || radius <= 0 || radius > 500) {
+      return res.status(400).json({
+        success: false,
+        message: "Radius must be greater than 0 and at most 500 km",
+      });
+    }
+
+    const hospitals = await getNearbyHospitalsService(
+      latitude,
+      longitude,
+      radius
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Nearby hospitals retrieved successfully",
+      count: hospitals.length,
+      search: {
+        latitude,
+        longitude,
+        radius,
+      },
+      data: hospitals,
     });
   } catch (error) {
     next(error);
